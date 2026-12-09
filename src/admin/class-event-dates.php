@@ -22,6 +22,13 @@ class Event_Dates {
 	private static $hooked = false;
 
 	/**
+	 * The events saved in this request, to update at the end of the request.
+	 *
+	 * @var int[]
+	 */
+	private $saved_post_ids = array();
+
+	/**
 	 * Initialize the class and set its properties.
 	 *
 	 * @since    1.0.0
@@ -174,6 +181,16 @@ class Event_Dates {
 		if ( wp_is_post_autosave( $post_id ) ) {
 			return;
 		}
+		if ( doing_action( 'save_post_event' ) ) {
+			// The fields are saved after this hook (CMB2 on save_post, the REST API after wp_insert_post()), and CMB2
+			// overwrites _expire_date with the form value, so update the event at the end of the request.
+			if ( ! $this->saved_post_ids ) {
+				add_action( 'shutdown', array( $this, 'save_handler_deferred' ) );
+			}
+			$this->saved_post_ids[ $post_id ] = $post_id;
+
+			return;
+		}
 
 		// Check the dates types value and make sure only the fields of the selected group is saved.
 		$dates_type = get_post_meta( $post_id, 'event_dates_type', true );
@@ -205,6 +222,19 @@ class Event_Dates {
 
 			update_post_meta( $post_id, '_expire_date', $expiration_date );
 			update_post_meta( $post_id, '_newly_created', '0' );
+		}
+	}
+
+	/**
+	 * Update the events saved in this request, now that their fields are saved.
+	 *
+	 * @return void
+	 */
+	public function save_handler_deferred() {
+		$post_ids             = $this->saved_post_ids;
+		$this->saved_post_ids = array();
+		foreach ( $post_ids as $post_id ) {
+			$this->save_handler( $post_id );
 		}
 	}
 
