@@ -299,6 +299,17 @@ jQuery( document ).ready( function( $ ) {
     return result;
   }
 
+  /**
+   * Open the closed group or meta box of a required field that is empty on submit (e.g. the start date in the closed
+   * group "Date 1"). The browser can't show its message on a hidden field, and then doesn't submit without saying why.
+   * The invalid event doesn't bubble, so listen in the capture phase.
+   */
+  $( '#post' ).each( function() {
+    this.addEventListener( 'invalid', function( evt ) {
+      $( evt.target ).parents( '.postbox.closed' ).removeClass( 'closed' );
+    }, true );
+  });
+
   switch( true ) {
 
       // init for classic editor
